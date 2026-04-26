@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ポケモン図鑑</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+    }
+
+    header p {
+      color: #aaa;
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+    }
+
+    .card-wrapper {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .card {
+      border-radius: 24px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .card.fade-out { opacity: 0; transform: scale(0.95) translateY(10px); }
+    .card.fade-in  { opacity: 1; transform: scale(1) translateY(0); }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: inherit;
+      filter: brightness(0.4);
+      z-index: 0;
+    }
+
+    .card > * { position: relative; z-index: 1; }
+
+    .card-inner {
+      background: rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .pokemon-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.5rem;
+    }
+
+    .pokemon-name {
+      font-size: 2rem;
+      font-weight: 800;
+      text-transform: capitalize;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .pokemon-id {
+      font-size: 1rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.6);
+      padding-top: 0.3rem;
+    }
+
+    .types {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .type-badge {
+      padding: 0.2rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .pokemon-image-container {
+      display: flex;
+      justify-content: center;
+      margin: 0.5rem 0 1.5rem;
+    }
+
+    .pokemon-image {
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5));
+      transition: transform 0.3s ease;
+    }
+
+    .pokemon-image:hover { transform: scale(1.05) rotate(2deg); }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-item {
+      background: rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .info-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 0.25rem;
+    }
+
+    .info-value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .abilities-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .ability-tag {
+      font-size: 0.78rem;
+      padding: 0.2rem 0.6rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 6px;
+      text-transform: capitalize;
+    }
+
+    .ability-tag.hidden {
+      border: 1px dashed rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.7);
+    }
+
+    .stats-section { margin-top: 1.5rem; }
+
+    .stats-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.55);
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 36px;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-name {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+      text-transform: capitalize;
+    }
+
+    .stat-bar-bg {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+
+    .stat-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.8s ease;
+    }
+
+    .stat-value {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .btn-random {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border: none;
+      border-radius: 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+      color: #1a1a2e;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(255, 107, 107, 0.4);
+    }
+
+    .btn-random:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(255, 107, 107, 0.5);
+    }
+
+    .btn-random:active { transform: translateY(0); }
+    .btn-random:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 4rem 0;
+    }
+
+    .pokeball-loader {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff6b6b 50%, #fff 50%);
+      border: 4px solid #333;
+      position: relative;
+      animation: spin 1s linear infinite;
+    }
+
+    .pokeball-loader::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid #333;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error {
+      text-align: center;
+      padding: 2rem;
+      color: #ff6b6b;
+    }
+
+    /* タイプ別カード背景色 */
+    .bg-fire     { background: linear-gradient(135deg, #f76c1c, #e84393); }
+    .bg-water    { background: linear-gradient(135deg, #1565c0, #26c6da); }
+    .bg-grass    { background: linear-gradient(135deg, #2e7d32, #66bb6a); }
+    .bg-electric { background: linear-gradient(135deg, #f9a825, #ffee58); }
+    .bg-psychic  { background: linear-gradient(135deg, #880e4f, #e91e63); }
+    .bg-ice      { background: linear-gradient(135deg, #006064, #80deea); }
+    .bg-dragon   { background: linear-gradient(135deg, #0d47a1, #7b1fa2); }
+    .bg-dark     { background: linear-gradient(135deg, #212121, #424242); }
+    .bg-fairy    { background: linear-gradient(135deg, #ad1457, #f48fb1); }
+    .bg-normal   { background: linear-gradient(135deg, #546e7a, #90a4ae); }
+    .bg-fighting { background: linear-gradient(135deg, #bf360c, #ff7043); }
+    .bg-flying   { background: linear-gradient(135deg, #1565c0, #90caf9); }
+    .bg-poison   { background: linear-gradient(135deg, #6a1b9a, #ab47bc); }
+    .bg-ground   { background: linear-gradient(135deg, #e65100, #ffa726); }
+    .bg-rock     { background: linear-gradient(135deg, #4e342e, #a1887f); }
+    .bg-bug      { background: linear-gradient(135deg, #558b2f, #aed581); }
+    .bg-ghost    { background: linear-gradient(135deg, #1a237e, #5c35a5); }
+    .bg-steel    { background: linear-gradient(135deg, #546e7a, #b0bec5); }
+
+    /* ステータスバー色 */
+    .stat-hp      { background: #ef5350; }
+    .stat-attack  { background: #ff7043; }
+    .stat-defense { background: #ffa726; }
+    .stat-sp-atk  { background: #ab47bc; }
+    .stat-sp-def  { background: #26a69a; }
+    .stat-speed   { background: #42a5f5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ポケモン図鑑</h1>
+  <p>ランダムなポケモンを表示</p>
+</header>
+
+<div class="card-wrapper">
+  <div id="content">
+    <div class="loading">
+      <div class="pokeball-loader"></div>
+      <p>読み込み中...</p>
+    </div>
+  </div>
+  <button class="btn-random" id="btn" onclick="loadRandom()" disabled>
+    ランダム表示
+  </button>
+</div>
+
+<script>
+  const TOTAL_POKEMON = 1025;
+
+  const TYPE_COLORS = {
+    fire:'#f76c1c', water:'#1565c0', grass:'#2e7d32', electric:'#f9a825',
+    psychic:'#e91e63', ice:'#26c6da', dragon:'#0d47a1', dark:'#212121',
+    fairy:'#ad1457', normal:'#546e7a', fighting:'#bf360c', flying:'#1565c0',
+    poison:'#6a1b9a', ground:'#e65100', rock:'#4e342e', bug:'#558b2f',
+    ghost:'#1a237e', steel:'#546e7a'
+  };
+
+  const STAT_NAMES = {
+    'hp': 'HP', 'attack': '攻撃', 'defense': '防御',
+    'special-attack': '特攻', 'special-defense': '特防', 'speed': '素早さ'
+  };
+
+  const STAT_CLASSES = {
+    'hp': 'stat-hp', 'attack': 'stat-attack', 'defense': 'stat-defense',
+    'special-attack': 'stat-sp-atk', 'special-defense': 'stat-sp-def', 'speed': 'stat-speed'
+  };
+
+  function getBgClass(type) {
+    return `bg-${type}` in document.styleSheets[0] ? `bg-${type}` : 'bg-normal';
+  }
+
+  function getTypeClass(type) {
+    const classes = ['fire','water','grass','electric','psychic','ice','dragon','dark',
+      'fairy','normal','fighting','flying','poison','ground','rock','bug','ghost','steel'];
+    return classes.includes(type) ? `bg-${type}` : 'bg-normal';
+  }
+
+  async function fetchPokemon(id) {
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+    if (!res.ok) throw new Error('取得失敗');
+    return res.json();
+  }
+
+  async function fetchSpecies(id) {
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`);
+      if (!res.ok) return null;
+      return res.json();
+    } catch { return null; }
+  }
+
+  function getJapaneseName(species) {
+    if (!species) return null;
+    const entry = species.names.find(n => n.language.name === 'ja-Hrkt' || n.language.name === 'ja');
+    return entry ? entry.name : null;
+  }
+
+  function renderCard(data, jaName) {
+    const primaryType = data.types[0].type.name;
+    const image = data.sprites?.other?.['official-artwork']?.front_default
+      || data.sprites?.front_default
+      || '';
+
+    const types = data.types.map(t =>
+      `<span class="type-badge">${t.type.name}</span>`
+    ).join('');
+
+    const abilities = data.abilities.map(a =>
+      `<span class="ability-tag ${a.is_hidden ? 'hidden' : ''}">${a.ability.name}${a.is_hidden ? ' ★' : ''}</span>`
+    ).join('');
+
+    const stats = data.stats.map(s => {
+      const max = 255;
+      const pct = Math.round((s.base_stat / max) * 100);
+      const cls = STAT_CLASSES[s.stat.name] || 'stat-hp';
+      const label = STAT_NAMES[s.stat.name] || s.stat.name;
+      return `
+        <div class="stat-row">
+          <span class="stat-name">${label}</span>
+          <div class="stat-bar-bg">
+            <div class="stat-bar ${cls}" style="width:${pct}%"></div>
+          </div>
+          <span class="stat-value">${s.base_stat}</span>
+        </div>`;
+    }).join('');
+
+    const displayName = jaName || data.name;
+    const height = (data.height / 10).toFixed(1);
+    const weight = (data.weight / 10).toFixed(1);
+
+    return `
+      <div class="card ${getTypeClass(primaryType)} fade-in" id="poke-card">
+        <div class="card-inner">
+          <div class="pokemon-header">
+            <div class="pokemon-name">${displayName}</div>
+            <div class="pokemon-id">#${String(data.id).padStart(4,'0')}</div>
+          </div>
+          <div class="types">${types}</div>
+          <div class="pokemon-image-container">
+            <img class="pokemon-image" src="${image}" alt="${displayName}" loading="lazy">
+          </div>
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="info-label">たかさ</div>
+              <div class="info-value">${height} m</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">おもさ</div>
+              <div class="info-value">${weight} kg</div>
+            </div>
+            <div class="info-item" style="grid-column: span 2">
+              <div class="info-label">とくせい</div>
+              <div class="info-value abilities-list">${abilities}</div>
+            </div>
+          </div>
+          <div class="stats-section">
+            <div class="stats-title">ステータス</div>
+            ${stats}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function loadRandom() {
+    const btn = document.getElementById('btn');
+    const content = document.getElementById('content');
+    btn.disabled = true;
+
+    const card = document.getElementById('poke-card');
+    if (card) {
+      card.classList.remove('fade-in');
+      card.classList.add('fade-out');
+      await new Promise(r => setTimeout(r, 250));
+    }
+
+    content.innerHTML = `
+      <div class="loading">
+        <div class="pokeball-loader"></div>
+        <p>読み込み中...</p>
+      </div>`;
+
+    try {
+      const id = Math.floor(Math.random() * TOTAL_POKEMON) + 1;
+      const [pokemon, species] = await Promise.all([
+        fetchPokemon(id),
+        fetchSpecies(id)
+      ]);
+      const jaName = getJapaneseName(species);
+      content.innerHTML = renderCard(pokemon, jaName);
+    } catch (e) {
+      content.innerHTML = `<div class="error">読み込みに失敗しました。<br>再試行してください。</div>`;
+    }
+
+    btn.disabled = false;
+  }
+
+  loadRandom();
+</script>
+</body>
+</html>
